@@ -197,19 +197,6 @@
   <div class="loading"><div class="spinner"></div>Loading chores…</div>
 </div>
 
-<!-- Start new week modal -->
-<div class="modal-overlay" id="reset-modal" onclick="if(event.target===this)closeReset()">
-  <div class="modal">
-    <h3>Start a new week?</h3>
-    <p id="reset-intro">This clears the board for everyone. Anything checked below carries over and shows up at the top marked “From last week”.</p>
-    <div id="carry-wrap"></div>
-    <div class="modal-btns">
-      <button onclick="closeReset()">Not yet</button>
-      <button class="primary" id="reset-go" onclick="confirmReset()">Start new week</button>
-    </div>
-  </div>
-</div>
-
 <!-- Who are you modal -->
 <div class="modal-overlay" id="who-modal">
   <div class="modal">
@@ -266,7 +253,10 @@ function uid(){ return Date.now().toString(36) + Math.random().toString(36).slic
 function ymd(d){ return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
 function parseDay(s){ return new Date(String(s).slice(0,10) + 'T00:00:00'); }
 function today0(){ const d = new Date(); d.setHours(0,0,0,0); return d; }
-function currentWeekKey(){ const d = today0(); d.setDate(d.getDate() - d.getDay()); return ymd(d); }
+// Weeks run Monday to Sunday and roll over automatically at 11 PM Sunday.
+const ROLLOVER_HOURS = 1; // hours before Monday midnight
+function weekKeyOf(t){ const d = new Date(new Date(t).getTime() + ROLLOVER_HOURS * 3600000); d.setHours(0,0,0,0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return ymd(d); }
+function currentWeekKey(){ return weekKeyOf(Date.now()); }
 function addDays(d, n){ const x = new Date(d); x.setDate(x.getDate() + n); return x; }
 function dayDiff(a, b){ return Math.round((parseDay(ymd(a)) - parseDay(ymd(b))) / 86400000); }
 function weekLabel(key){
@@ -294,8 +284,8 @@ function view(){
     if (op.type === 'remove') events = events.filter(e => e.id !== op.id);
     if (op.type === 'newWeek') { meta.boardWeek = op.board; meta.carried = op.carried; }
   });
-  if (!meta.boardWeek) meta.boardWeek = currentWeekKey();
-  if (!Array.isArray(meta.carried)) meta.carried = [];
+  meta.boardWeek = currentWeekKey();
+  meta.carried = [];
   events.sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
   return {meta, events};
 }
@@ -305,7 +295,7 @@ function lastEvent(events, choreId, board){
   for (let i = events.length - 1; i >= 0; i--){
     const e = events[i];
     if (e.choreId !== choreId) continue;
-    if (board && e.weekOf !== board) continue;
+    if (board && weekKeyOf(e.ts) !== board) continue;
     if (e.action === 'done' || e.action === 'skip') return e;
   }
   return null;
@@ -334,7 +324,7 @@ function statusOf(item, v){
   if (c.type === 'day'){
     const ev = lastEvent(v.events, c.id, board);
     if (ev) return doneStatus(ev);
-    const due = addDays(weekStart, c.day);
+    const due = addDays(weekStart, (c.day + 6) % 7);
     const diff = dayDiff(t, due);
     if (diff < 0) return {state:'upcoming', rank:9, label: DAY_NAMES[c.day] + ' night', sub: diff === -1 ? 'Tomorrow night' : 'In ' + (-diff) + ' days'};
     if (diff === 0) return {state:'tonight', rank:2, label:'Tonight', sub:'Put it out at the curb tonight'};
@@ -354,7 +344,7 @@ function statusOf(item, v){
   }
 
   if (c.type === 'interval'){
-    const loads = v.events.filter(e => e.choreId === c.id && e.weekOf === board && e.action === 'done').length;
+    const loads = v.events.filter(e => e.choreId === c.id && weekKeyOf(e.ts) === board && e.action === 'done').length;
     const last = lastAny(v.events, c.id);
     const extra = {count: loads};
     if (!last) return Object.assign({state:'due', rank:3, label:'Time for a load', sub:c.note}, extra);
@@ -390,9 +380,6 @@ function render(){
 
   let html = '';
   if (LOCAL) html += `<div class="banner banner-local"><div class="b-emoji">📱</div><div class="b-text"><div class="b-title">Saving on this phone only</div><div class="b-sub">Sync turns on once the Google Sheet link is added.</div></div></div>`;
-  if (cur > board.slice(0,10)){
-    html += `<div class="banner banner-newweek"><div class="b-emoji">🗓️</div><div class="b-text"><div class="b-title">It's a new week</div><div class="b-sub">Still showing ${esc(weekLabel(board))}. Start fresh when you're ready.</div></div><button class="b-btn" onclick="openReset()">Start</button></div>`;
-  }
 
   const attention = items.filter(it => it.st.rank < 9).sort((a, b) => a.st.rank - b.st.rank);
   const upcoming = items.filter(it => it.st.rank === 9).sort(upcomingOrder);
@@ -421,7 +408,7 @@ function render(){
   html += `<section class="panel panel-done act-panel"><button class="done-toggle" onclick="toggleAct()"><span class="done-check act-icon">🕘</span><span class="done-title">Recent activity</span><span class="small-count">${recent.length}</span><span class="chev">${showAct ? '▾' : '▸'}</span></button>`;
   if (showAct) html += `<div class="act-wrap"><div class="act-note">Past 3 weeks</div>${activityHTML(recent)}</div>`;
   html += '</section>';
-  html += `<div class="footer"><button class="ctrl-btn" onclick="openReset()">↺ Start new week</button><div class="foot-note">${LOCAL ? 'Not syncing yet' : 'Updates from the other phone show up within 30 seconds'}</div></div>`;
+  html += `<div class="footer"><div class="foot-note">${LOCAL ? 'Not syncing yet' : 'Resets automatically Sunday at 11 PM. Updates from the other phone show up within 30 seconds.'}</div></div>`;
   document.getElementById('main').innerHTML = html;
 }
 
@@ -468,7 +455,7 @@ function activityHTML(evs){
   const cur = parseDay(currentWeekKey());
   let out = '', lastLabel = '';
   evs.forEach(e => {
-    const d = new Date(e.ts); const ws = today0(); ws.setTime(d.getTime()); ws.setHours(0,0,0,0); ws.setDate(ws.getDate() - ws.getDay());
+    const ws = parseDay(weekKeyOf(e.ts));
     const weeks = Math.round(dayDiff(cur, ws) / 7);
     const label = weeks <= 0 ? 'This week' : weeks === 1 ? 'Last week' : weekLabel(ymd(ws));
     if (label !== lastLabel){ out += (lastLabel ? '</div>' : '') + `<div class="act-week">${esc(label)}</div><div class="activity">`; lastLabel = label; }
@@ -566,42 +553,6 @@ async function refresh(){
   }
   render();
   flush();
-}
-
-// ── New week ─────────────────────────────────────────────────────────────────
-function openReset(){
-  const v = view();
-  const items = boardItems(v);
-  // Unfinished things worth carrying. Bins default off (pickup is gone), laundry default on.
-  // Regular loads of laundry are ongoing, so they never need carrying.
-  const open = items.filter(it => (it.carried || it.chore.type !== 'interval') && ['overdue','tonight','due','carried','upcoming','ok'].includes(it.st.state));
-  const seen = {};
-  const rows = open.filter(it => { const k = it.chore.id; if (seen[k]) return false; seen[k] = true; return true; }).map(it => {
-    const on = it.chore.type !== 'day';
-    return `<label class="carry-item"><input type="checkbox" data-cid="${esc(it.chore.id)}" ${on ? 'checked' : ''}><div><div class="ci-name">${it.chore.emoji} ${esc(it.chore.name)}</div><div class="ci-sub">${esc(it.carried ? 'Already carried once' : it.st.sub)}</div></div></label>`;
-  });
-  document.getElementById('carry-wrap').innerHTML = rows.length
-    ? '<div class="carry-list">' + rows.join('') + '</div>'
-    : '<div class="carry-none">Everything got done or skipped this week 🎉</div>';
-  document.getElementById('reset-intro').textContent = rows.length
-    ? 'This clears the board for both of you. Checked items carry over and show up at the top marked \u201cFrom last week\u201d. Uncheck anything that no longer matters.'
-    : 'This clears the board for both of you and starts the week of ' + weekLabel(currentWeekKey()) + '.';
-  document.getElementById('reset-modal').classList.add('open');
-}
-function closeReset(){ document.getElementById('reset-modal').classList.remove('open'); }
-function confirmReset(){
-  const v = view();
-  const carried = Array.from(document.querySelectorAll('#carry-wrap input:checked')).map(i => i.dataset.cid);
-  const cur = currentWeekKey();
-  let board = cur;
-  if (v.meta.boardWeek.slice(0,10) === cur){
-    // Restarting within the same week: give the board a fresh key
-    const n = parseInt(v.meta.boardWeek.split('.')[1] || '1', 10) + 1;
-    board = cur + '.' + n;
-  }
-  closeReset();
-  queue({type:'newWeek', fromBoard:v.meta.boardWeek, board, carried, who});
-  toast(carried.length ? 'New week started, ' + carried.length + ' carried over' : 'New week started');
 }
 
 // ── Who ──────────────────────────────────────────────────────────────────────

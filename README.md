@@ -4,7 +4,7 @@ Shared weekly chore board for Dan and Michelle. Live at https://danspengeman-cre
 
 - `index.html` is the whole app (chores are the `CHORES` list near the top of the script)
 - `Code.gs` is the Google Apps Script backend; data lives in a Google Sheet (tabs `Log` and `Meta`)
-- Weeks run Sunday to Saturday. The board only resets when someone confirms "Start new week", and unfinished items can carry over.
+- Weeks run Monday to Sunday and reset automatically at 11 PM Sunday (phone local time). There is no manual reset. Which week a check off belongs to comes from its timestamp.
 
 ## Sync setup (one time)
 

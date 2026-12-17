@@ -95,6 +95,40 @@
   .s-skipped .pill-state{background:#F0F0F0;color:var(--muted);}
   .pill-count{background:var(--purple-light);color:var(--purple);}
 
+  .panel{border-radius:20px;padding:1rem;margin-bottom:1rem;}
+  .panel-head{display:flex;align-items:center;justify-content:space-between;margin:0.1rem 0.2rem 0.8rem;}
+  .panel-head h2{font-family:'DM Serif Display',serif;font-size:1.45rem;font-weight:400;line-height:1.1;}
+  .panel-kicker{font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;}
+  .panel-attn{background:linear-gradient(180deg,#FFE9E3 0%,#FFF3EE 100%);border:2px solid #F6B9A8;}
+  .panel-attn .panel-kicker{color:var(--red);}
+  .panel-attn h2{color:#7A1A10;}
+  .big-count{background:var(--red-mid);color:#fff;font-weight:800;font-size:1.05rem;min-width:36px;height:36px;border-radius:99px;display:flex;align-items:center;justify-content:center;padding:0 10px;box-shadow:0 2px 8px rgba(229,83,61,0.35);}
+  .panel-attn .card{box-shadow:0 2px 10px rgba(180,35,24,0.10);}
+  .panel-plain{background:transparent;padding:0.25rem 0;}
+  .panel-plain .panel-kicker{color:var(--muted);}
+  .panel-plain .card{box-shadow:none;border:1.5px solid var(--border);border-left:5px solid #DDD;}
+  .panel-plain .btn-done{background:#fff;color:var(--green);border:1.5px solid var(--green);}
+  .small-count{font-size:0.8rem;font-weight:700;color:var(--muted);background:#ECEBE6;padding:3px 10px;border-radius:99px;}
+  .panel-clear{background:var(--green-light);border:2px solid #B9E3C7;text-align:center;padding:1.3rem 1rem;}
+  .panel-clear .big{font-size:2rem;}
+  .panel-clear .t{font-family:'DM Serif Display',serif;font-size:1.4rem;color:var(--green);margin-top:2px;}
+  .panel-clear .s{font-size:0.85rem;color:var(--green);opacity:0.8;margin-top:2px;}
+  .panel-done{background:#EFEEE9;padding:0;overflow:hidden;}
+  .done-toggle{width:100%;display:flex;align-items:center;gap:10px;background:none;border:none;padding:0.95rem 1.1rem;cursor:pointer;color:var(--text);text-align:left;}
+  .done-check{width:26px;height:26px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.85rem;font-weight:800;}
+  .done-title{flex:1;font-weight:700;font-size:1rem;color:#4a4a4a;}
+  .done-count{font-size:0.8rem;font-weight:700;color:var(--green);background:var(--green-light);padding:3px 10px;border-radius:99px;}
+  .chev{color:var(--muted);font-size:0.9rem;width:14px;}
+  .done-list{padding:0 0.6rem 0.6rem;}
+  .done-row{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,0.6);border-radius:12px;padding:0.6rem 0.75rem;margin-top:5px;}
+  .dr-mark{color:var(--green);font-weight:800;width:16px;text-align:center;}
+  .is-skip .dr-mark{color:var(--muted);}
+  .dr-text{flex:1;min-width:0;display:flex;flex-direction:column;}
+  .dr-name{font-size:0.9rem;font-weight:600;color:#555;}
+  .dr-name em{font-style:normal;color:var(--muted);font-weight:500;}
+  .is-skip .dr-name{text-decoration:line-through;text-decoration-color:rgba(0,0,0,0.25);}
+  .dr-sub{font-size:0.75rem;color:var(--muted);}
+  .dr-undo{background:none;border:none;color:var(--muted);font-size:0.78rem;font-weight:600;text-decoration:underline;cursor:pointer;padding:6px;}
   .allclear{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:1.1rem;text-align:center;}
   .allclear .big{font-size:1.8rem;}
   .allclear .t{font-weight:700;margin-top:4px;}
@@ -356,22 +390,43 @@ function render(){
   }
 
   const attention = items.filter(it => it.st.rank < 9).sort((a, b) => a.st.rank - b.st.rank);
-  html += `<div class="section-head"><h2>Needs attention</h2><span class="section-count ${attention.length ? '' : 'zero'}">${attention.length ? attention.length : 'All clear'}</span></div>`;
-  if (attention.length) html += '<div class="list">' + attention.map(cardHTML).join('') + '</div>';
-  else html += `<div class="allclear"><div class="big">✨</div><div class="t">Nothing needs doing right now</div><div class="s">Nice work, you two.</div></div>`;
+  const upcoming = items.filter(it => it.st.rank === 9).sort(upcomingOrder);
+  const done = items.filter(it => it.st.rank === 20).sort((a, b) => String(b.st.ev.ts).localeCompare(String(a.st.ev.ts)));
 
-  GROUPS.forEach(g => {
-    const rest = items.filter(it => it.chore.group === g.id && it.st.rank >= 9).sort((a, b) => a.st.rank - b.st.rank);
-    if (!rest.length) return;
-    const done = rest.filter(it => it.st.rank === 20).length;
-    const total = items.filter(it => it.chore.group === g.id && it.chore.type !== 'interval').length;
-    html += `<div class="section-head"><h2>${esc(g.title)}</h2><span class="section-sub">${g.id === 'bins' ? done + ' of ' + total + ' done' : ''}</span></div>`;
-    html += '<div class="list">' + rest.map(cardHTML).join('') + '</div>';
-  });
+  // 1. Needs attention: its own tinted panel
+  if (attention.length){
+    html += `<section class="panel panel-attn"><div class="panel-head"><div><div class="panel-kicker">To do now</div><h2>Needs attention</h2></div><span class="big-count">${attention.length}</span></div><div class="list">${attention.map(cardHTML).join('')}</div></section>`;
+  } else {
+    html += `<section class="panel panel-clear"><div class="big">✨</div><div class="t">All caught up</div><div class="s">Nothing needs doing right now.</div></section>`;
+  }
+
+  // 2. Coming up: not due yet
+  if (upcoming.length){
+    html += `<section class="panel panel-plain"><div class="panel-head"><div><div class="panel-kicker">Later this week</div><h2>Coming up</h2></div><span class="small-count">${upcoming.length}</span></div><div class="list">${upcoming.map(cardHTML).join('')}</div></section>`;
+  }
+
+  // 3. Done: compact, muted, collapsible
+  if (done.length){
+    html += `<section class="panel panel-done"><button class="done-toggle" onclick="toggleDone()"><span class="done-check">✓</span><span class="done-title">Done this week</span><span class="done-count">${done.length}</span><span class="chev">${showDone ? '▾' : '▸'}</span></button>`;
+    if (showDone) html += '<div class="done-list">' + done.map(doneRowHTML).join('') + '</div>';
+    html += '</section>';
+  }
 
   html += `<div class="section-head"><h2>Recent activity</h2></div><div class="activity">${activityHTML(v)}</div>`;
   html += `<div class="footer"><button class="ctrl-btn" onclick="openReset()">↺ Start new week</button><div class="foot-note">${LOCAL ? 'Not syncing yet' : 'Updates from the other phone show up within 30 seconds'}</div></div>`;
   document.getElementById('main').innerHTML = html;
+}
+
+let showDone = localStorage.getItem('hcShowDone') !== '0';
+function toggleDone(){ showDone = !showDone; localStorage.setItem('hcShowDone', showDone ? '1' : '0'); render(); }
+function upcomingOrder(a, b){
+  const k = it => it.chore.type === 'day' ? it.chore.day : it.chore.type === 'weekly' ? 10 : 20;
+  return k(a) - k(b);
+}
+function doneRowHTML(it){
+  const st = it.st, c = it.chore;
+  const skipped = st.state === 'skipped';
+  return `<div class="done-row ${skipped ? 'is-skip' : ''}"><span class="dr-mark">${skipped ? '–' : '✓'}</span><span class="dr-text"><span class="dr-name">${c.emoji} ${esc(c.name)}${it.carried ? ' <em>(last week)</em>' : ''}</span><span class="dr-sub">${esc(st.sub)}</span></span><button class="dr-undo" onclick="undo('${esc(st.ev.id)}')">Undo</button></div>`;
 }
 
 function cardHTML(it){

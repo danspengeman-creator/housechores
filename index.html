@@ -225,8 +225,8 @@ const CHORES = [
   {id:'trash1',    name:'Monday trash night', emoji:'🗑️', type:'day', day:1, when:'Monday night',   group:'bins'},
   {id:'recycling', name:'Recycling out',     emoji:'♻️', type:'day', day:2, when:'Tuesday night',  group:'bins'},
   {id:'trash2',    name:'Thursday trash night', emoji:'🚛', type:'day', day:4, when:'Thursday night', group:'bins'},
-  {id:'cleaningbee', name:'Pre-cleanup for The Cleaning Bee', emoji:'🐝', type:'day', day:1, when:'Monday night', group:'house',
-     everyOtherWeek:'2026-12-21', note:'The Cleaning Bee comes Tuesday', tonight:'Tidy up tonight. The Cleaning Bee comes tomorrow'},
+  {id:'cleaningbee', name:'Pre-cleanup for The Cleaning Bee', emoji:'🐝', type:'day', day:2, part:'morning', when:'Tuesday morning', group:'house',
+     everyOtherWeek:'2026-12-21', expires:true, note:'Tidy up before The Cleaning Bee arrives', tonight:'Tidy up before The Cleaning Bee arrives'},
   {id:'towels',    name:'Towel laundry',     emoji:'🧺', type:'weekly', remindAfter:7, group:'laundry'},
   {id:'sheets',    name:'Sheet laundry',     emoji:'🛏️', type:'weekly', remindAfter:7, group:'laundry'},
   {id:'laundry',   name:'Load of laundry',   emoji:'👕', type:'interval', dueAfter:4, overdueAfter:5, group:'laundry', note:'Every 4 to 5 days'}
@@ -328,8 +328,9 @@ function statusOf(item, v){
     if (ev) return doneStatus(ev);
     const due = addDays(weekStart, (c.day + 6) % 7);
     const diff = dayDiff(t, due);
-    if (diff < 0) return {state:'upcoming', rank:9, label: DAY_NAMES[c.day] + ' night', sub: (diff === -1 ? 'Tomorrow night' : 'In ' + (-diff) + ' days') + (c.note ? '. ' + c.note : '')};
-    if (diff === 0) return {state:'tonight', rank:2, label:'Tonight', sub: c.tonight || 'Put it out at the curb tonight'};
+    if (diff < 0) return {state:'upcoming', rank:9, label: DAY_NAMES[c.day] + ' ' + (c.part || 'night'), sub: (diff === -1 ? 'Tomorrow ' + (c.part || 'night') : 'In ' + (-diff) + ' days') + (c.note ? '. ' + c.note : '')};
+    if (diff === 0) return {state:'tonight', rank:2, label: c.part === 'morning' ? 'This morning' : 'Tonight', sub: c.tonight || 'Put it out at the curb tonight'};
+    if (c.expires) return {state:'gone', rank:30, label:'', sub:''}; // no point once the day has passed
     return {state:'overdue', rank:0, label:'Overdue', sub:'Was due ' + c.when};
   }
 

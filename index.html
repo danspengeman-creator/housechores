@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#F7F6F2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="House Chores">
+<title>Spengeman House Chores</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏡</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --purple:#534AB7; --purple-light:#EEEDFE; --purple-mid:#7F77DD;
+    --teal:#0F6E56; --teal-light:#E1F5EE; --teal-mid:#1D9E75;
+    --amber:#9A5000; --amber-mid:#D4700A; --amber-light:#FAEEDA;
+    --green:#1a7a3a; --green-light:#E6F7ED;
+    --red:#B42318; --red-light:#FDECEA; --red-mid:#E5533D;
+    --bg:#F7F6F2; --card:#FFFFFF; --text:#1a1a1a; --muted:#6b6b6b;
+    --border:rgba(0,0,0,0.08); --radius:16px;
+    --shadow:0 1px 3px rgba(0,0,0,0.07),0 4px 16px rgba(0,0,0,0.05);
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  html{-webkit-text-size-adjust:100%;}
+  body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:calc(2rem + env(safe-area-inset-bottom));}
+  button{font-family:inherit;}
+
+  header{background:rgba(255,255,255,0.94);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--border);padding:calc(0.8rem + env(safe-area-inset-top)) 1rem 0.8rem;position:sticky;top:0;z-index:100;}
+  .head-row{max-width:640px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .logo{font-family:'DM Serif Display',serif;font-size:1.3rem;line-height:1.1;}
+  .logo span{color:var(--purple);}
+  .week-line{font-size:0.78rem;color:var(--muted);font-weight:500;margin-top:2px;}
+  .head-right{display:flex;flex-direction:column;align-items:flex-end;gap:5px;}
+  .who-btn{border:1.5px solid var(--border);background:var(--card);border-radius:99px;padding:4px 10px 4px 4px;font-size:0.8rem;font-weight:600;display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--text);}
+  .who-dot{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.72rem;font-weight:700;color:#fff;}
+  .who-Dan{background:var(--purple);} .who-Michelle{background:var(--teal-mid);} .who-none{background:#bbb;}
+  .sync{font-size:0.68rem;font-weight:600;padding:2px 8px;border-radius:99px;}
+  .sync-idle{background:#F0F0F0;color:var(--muted);}
+  .sync-saving{background:#FFF3CD;color:#856404;}
+  .sync-ok{background:var(--green-light);color:var(--green);}
+  .sync-err{background:var(--red-light);color:var(--red);}
+  .sync-local{background:var(--amber-light);color:var(--amber);}
+
+  .main{max-width:640px;margin:0 auto;padding:1rem 1rem 0;}
+
+  .banner{border-radius:var(--radius);padding:1rem 1.1rem;margin-bottom:1rem;display:flex;gap:12px;align-items:center;box-shadow:var(--shadow);}
+  .banner-newweek{background:linear-gradient(135deg,#534AB7,#7F77DD);color:#fff;}
+  .banner-newweek .b-sub{color:rgba(255,255,255,0.85);}
+  .banner-local{background:var(--amber-light);color:var(--amber);}
+  .banner .b-emoji{font-size:1.6rem;flex-shrink:0;}
+  .banner .b-text{flex:1;}
+  .banner .b-title{font-weight:700;font-size:0.98rem;}
+  .banner .b-sub{font-size:0.82rem;margin-top:2px;line-height:1.35;}
+  .banner .b-btn{background:#fff;color:var(--purple);border:none;border-radius:10px;padding:0.6rem 0.9rem;font-weight:700;font-size:0.85rem;cursor:pointer;flex-shrink:0;}
+
+  .section-head{display:flex;align-items:baseline;justify-content:space-between;margin:1.25rem 0.25rem 0.6rem;}
+  .section-head h2{font-family:'DM Serif Display',serif;font-size:1.25rem;font-weight:400;}
+  .section-count{font-size:0.75rem;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--red-light);color:var(--red);}
+  .section-count.zero{background:var(--green-light);color:var(--green);}
+  .section-sub{font-size:0.78rem;color:var(--muted);font-weight:500;}
+
+  .list{display:flex;flex-direction:column;gap:8px;}
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:0.9rem 0.95rem;display:flex;align-items:center;gap:12px;border-left:5px solid transparent;transition:transform 0.12s,opacity 0.2s;}
+  .card .icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;flex-shrink:0;background:#F3F2EE;}
+  .card .body{flex:1;min-width:0;}
+  .card .title{font-weight:700;font-size:1rem;line-height:1.25;}
+  .card .sub{font-size:0.82rem;color:var(--muted);margin-top:2px;line-height:1.35;}
+  .pill{display:inline-block;font-size:0.7rem;font-weight:700;padding:2px 8px;border-radius:99px;margin-top:5px;margin-right:4px;letter-spacing:0.01em;}
+  .actions{display:flex;flex-direction:column;gap:6px;flex-shrink:0;}
+  .btn{border:none;border-radius:11px;padding:0.6rem 0.85rem;font-size:0.88rem;font-weight:700;cursor:pointer;min-width:74px;min-height:40px;transition:transform 0.1s;}
+  .btn:active{transform:scale(0.95);}
+  .btn-done{background:var(--green);color:#fff;}
+  .btn-skip{background:transparent;color:var(--muted);border:1.5px solid var(--border);padding:0.35rem 0.6rem;font-size:0.78rem;min-height:32px;}
+  .btn-undo{background:transparent;color:var(--muted);border:1.5px solid var(--border);font-size:0.78rem;padding:0.35rem 0.6rem;min-height:32px;}
+
+  .s-overdue{border-left-color:var(--red-mid);}
+  .s-overdue .icon{background:var(--red-light);}
+  .s-overdue .pill-state{background:var(--red-light);color:var(--red);}
+  .s-tonight{border-left-color:var(--amber-mid);}
+  .s-tonight .icon{background:var(--amber-light);}
+  .s-tonight .pill-state{background:var(--amber-light);color:var(--amber);}
+  .s-due{border-left-color:var(--purple-mid);}
+  .s-due .icon{background:var(--purple-light);}
+  .s-due .pill-state{background:var(--purple-light);color:var(--purple);}
+  .s-carried{border-left-color:var(--teal-mid);}
+  .s-carried .icon{background:var(--teal-light);}
+  .s-carried .pill-state{background:var(--teal-light);color:var(--teal);}
+  .s-upcoming .pill-state,.s-ok .pill-state{background:#F0F0F0;color:var(--muted);}
+  .s-done{background:#FBFBF9;}
+  .s-done .icon{background:var(--green-light);}
+  .s-done .title{color:var(--green);}
+  .s-done .pill-state{background:var(--green-light);color:var(--green);}
+  .s-skipped{background:#FBFBF9;}
+  .s-skipped .title{color:var(--muted);text-decoration:line-through;text-decoration-color:rgba(0,0,0,0.25);}
+  .s-skipped .pill-state{background:#F0F0F0;color:var(--muted);}
+  .pill-count{background:var(--purple-light);color:var(--purple);}
+
+  .allclear{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:1.1rem;text-align:center;}
+  .allclear .big{font-size:1.8rem;}
+  .allclear .t{font-weight:700;margin-top:4px;}
+  .allclear .s{font-size:0.82rem;color:var(--muted);margin-top:2px;}
+
+  .activity{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:0.4rem 1rem;}
+  .act-row{display:flex;align-items:center;gap:10px;padding:0.6rem 0;border-bottom:1px solid var(--border);font-size:0.85rem;}
+  .act-row:last-child{border-bottom:none;}
+  .act-row .who-dot{width:24px;height:24px;flex-shrink:0;}
+  .act-row .a-text{flex:1;}
+  .act-row .a-time{color:var(--muted);font-size:0.76rem;white-space:nowrap;}
+  .empty-act{font-size:0.85rem;color:var(--muted);padding:0.7rem 0;text-align:center;}
+
+  .footer{display:flex;flex-direction:column;align-items:center;gap:8px;margin:1.75rem 0 0.5rem;}
+  .ctrl-btn{padding:0.65rem 1.1rem;border-radius:10px;border:1.5px solid var(--border);background:var(--card);font-size:0.86rem;font-weight:600;color:var(--muted);cursor:pointer;}
+  .foot-note{font-size:0.72rem;color:#999;text-align:center;}
+
+  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.38);z-index:200;align-items:flex-end;justify-content:center;}
+  .modal-overlay.open{display:flex;}
+  .modal{background:var(--card);border-radius:20px 20px 0 0;padding:1.4rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom));width:100%;max-width:520px;max-height:88vh;overflow-y:auto;box-shadow:0 -8px 40px rgba(0,0,0,0.18);animation:up 0.22s ease-out;}
+  @media(min-width:600px){.modal-overlay{align-items:center;}.modal{border-radius:20px;}}
+  @keyframes up{from{transform:translateY(40px);opacity:0;}to{transform:none;opacity:1;}}
+  .modal h3{font-family:'DM Serif Display',serif;font-size:1.4rem;font-weight:400;margin-bottom:0.4rem;}
+  .modal p{font-size:0.88rem;color:var(--muted);line-height:1.5;margin-bottom:1rem;}
+  .carry-list{display:flex;flex-direction:column;gap:6px;margin-bottom:1.1rem;}
+  .carry-item{display:flex;align-items:center;gap:12px;padding:0.75rem 0.85rem;border-radius:12px;border:1.5px solid var(--border);cursor:pointer;user-select:none;}
+  .carry-item input{width:22px;height:22px;accent-color:var(--teal-mid);flex-shrink:0;}
+  .carry-item .ci-name{font-weight:600;font-size:0.95rem;}
+  .carry-item .ci-sub{font-size:0.78rem;color:var(--muted);}
+  .carry-none{font-size:0.9rem;color:var(--green);font-weight:600;background:var(--green-light);padding:0.8rem;border-radius:12px;margin-bottom:1.1rem;text-align:center;}
+  .modal-btns{display:flex;gap:8px;}
+  .modal-btns button{flex:1;padding:0.8rem 1rem;border-radius:12px;border:1.5px solid var(--border);font-size:0.95rem;font-weight:700;cursor:pointer;background:var(--card);color:var(--text);}
+  .modal-btns .primary{background:var(--purple);color:#fff;border-color:var(--purple);}
+  .who-pick{display:flex;gap:10px;margin-top:0.5rem;}
+  .who-pick button{flex:1;padding:1rem;border-radius:14px;border:none;font-size:1.05rem;font-weight:700;color:#fff;cursor:pointer;}
+
+  .toast{position:fixed;left:50%;bottom:calc(1.2rem + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(120px);background:#222;color:#fff;padding:0.7rem 1.1rem;border-radius:12px;font-size:0.88rem;font-weight:500;z-index:300;transition:transform 0.25s;max-width:90%;text-align:center;}
+  .toast.show{transform:translateX(-50%) translateY(0);}
+
+  .loading{display:flex;flex-direction:column;align-items:center;gap:10px;padding:3rem 0;color:var(--muted);font-size:0.88rem;}
+  .spinner{width:30px;height:30px;border:3px solid var(--border);border-top-color:var(--purple);border-radius:50%;animation:spin 0.7s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="head-row">
+    <div>
+      <div class="logo">Spengeman <span>House</span></div>
+      <div class="week-line" id="week-line">Loading…</div>
+    </div>
+    <div class="head-right">
+      <button class="who-btn" id="who-btn" onclick="openWho()"><span class="who-dot who-none" id="who-dot">?</span><span id="who-name">Who?</span></button>
+      <span class="sync sync-idle" id="sync">Loading…</span>
+    </div>
+  </div>
+</header>
+
+<div class="main" id="main">
+  <div class="loading"><div class="spinner"></div>Loading chores…</div>
+</div>
+
+<!-- Start new week modal -->
+<div class="modal-overlay" id="reset-modal" onclick="if(event.target===this)closeReset()">
+  <div class="modal">
+    <h3>Start a new week?</h3>
+    <p id="reset-intro">This clears the board for everyone. Anything checked below carries over and shows up at the top marked “From last week”.</p>
+    <div id="carry-wrap"></div>
+    <div class="modal-btns">
+      <button onclick="closeReset()">Not yet</button>
+      <button class="primary" id="reset-go" onclick="confirmReset()">Start new week</button>
+    </div>
+  </div>
+</div>
+
+<!-- Who are you modal -->
+<div class="modal-overlay" id="who-modal">
+  <div class="modal">
+    <h3>Who's using this phone?</h3>
+    <p>Check offs get your name so the other person knows who did what. You can change this anytime from the top corner.</p>
+    <div class="who-pick">
+      <button class="who-Dan" onclick="setWho('Dan')">Dan</button>
+      <button class="who-Michelle" onclick="setWho('Michelle')">Michelle</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Config ───────────────────────────────────────────────────────────────────
+// Paste the Apps Script web app URL (ends in /exec) here. Empty = this phone only.
+const SCRIPT_URL = '';
+
+const POLL_MS = 30000;
+
+// type 'day'      : once a week on a set night (day: 0=Sun … 6=Sat)
+// type 'weekly'   : once a week any day, nudges after remindAfter days
+// type 'interval' : repeatable, due after dueAfter days, overdue after overdueAfter days
+const CHORES = [
+  {id:'trash1',    name:'Trash out',         emoji:'🗑️', type:'day', day:1, when:'Monday night',   group:'bins'},
+  {id:'recycling', name:'Recycling out',     emoji:'♻️', type:'day', day:2, when:'Tuesday night',  group:'bins'},
+  {id:'trash2',    name:'Second trash out',  emoji:'🚛', type:'day', day:4, when:'Thursday night', group:'bins'},
+  {id:'towels',    name:'Towel laundry',     emoji:'🧺', type:'weekly', remindAfter:7, group:'laundry'},
+  {id:'sheets',    name:'Sheet laundry',     emoji:'🛏️', type:'weekly', remindAfter:7, group:'laundry'},
+  {id:'laundry',   name:'Load of laundry',   emoji:'👕', type:'interval', dueAfter:4, overdueAfter:5, group:'laundry', note:'Every 4 to 5 days'}
+];
+const GROUPS = [
+  {id:'bins',    title:'Trash & recycling'},
+  {id:'laundry', title:'Laundry'}
+];
+const DAY_NAMES = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const CHORE_BY_ID = {}; CHORES.forEach(c => CHORE_BY_ID[c.id] = c);
+
+// ── State ────────────────────────────────────────────────────────────────────
+const LOCAL = !SCRIPT_URL;
+let server = null;            // {meta:{boardWeek,carried,...}, events:[...]}
+let pending = loadJSON('hcPending', []);   // ops not yet confirmed by the sheet
+let who = localStorage.getItem('hcWho') || '';
+let flushing = false;
+let lastFetch = 0;
+
+function loadJSON(k, d){ try{ const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; }catch(e){ return d; } }
+function saveJSON(k, v){ localStorage.setItem(k, JSON.stringify(v)); }
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+
+// ── Dates ────────────────────────────────────────────────────────────────────
+function ymd(d){ return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+function parseDay(s){ return new Date(String(s).slice(0,10) + 'T00:00:00'); }
+function today0(){ const d = new Date(); d.setHours(0,0,0,0); return d; }
+function currentWeekKey(){ const d = today0(); d.setDate(d.getDate() - d.getDay()); return ymd(d); }
+function addDays(d, n){ const x = new Date(d); x.setDate(x.getDate() + n); return x; }
+function dayDiff(a, b){ return Math.round((parseDay(ymd(a)) - parseDay(ymd(b))) / 86400000); }
+function weekLabel(key){
+  const s = parseDay(key), e = addDays(s, 6), o = {month:'short', day:'numeric'};
+  return s.toLocaleDateString('en-US', o) + ' to ' + e.toLocaleDateString('en-US', o);
+}
+function whenText(iso){
+  const d = new Date(iso); if (isNaN(d)) return '';
+  const days = dayDiff(today0(), d);
+  const t = d.toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'});
+  if (days === 0) return 'today ' + t;
+  if (days === 1) return 'yesterday ' + t;
+  if (days < 7) return d.toLocaleDateString('en-US', {weekday:'short'}) + ' ' + t;
+  return d.toLocaleDateString('en-US', {month:'short', day:'numeric'});
+}
+function agoText(days){ return days === 0 ? 'today' : days === 1 ? 'yesterday' : days + ' days ago'; }
+
+// ── View of the data (server plus pending ops) ───────────────────────────────
+function view(){
+  const base = server || (LOCAL ? loadJSON('hcLocalData', null) : null) || {meta:{boardWeek:'', carried:[]}, events:[]};
+  let meta = Object.assign({}, base.meta);
+  let events = base.events.slice();
+  pending.forEach(op => {
+    if (op.type === 'log' && !events.some(e => e.id === op.event.id)) events.push(op.event);
+    if (op.type === 'remove') events = events.filter(e => e.id !== op.id);
+    if (op.type === 'newWeek') { meta.boardWeek = op.board; meta.carried = op.carried; }
+  });
+  if (!meta.boardWeek) meta.boardWeek = currentWeekKey();
+  if (!Array.isArray(meta.carried)) meta.carried = [];
+  events.sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
+  return {meta, events};
+}
+
+// Latest done/skip for a chore id (optionally limited to a board)
+function lastEvent(events, choreId, board){
+  for (let i = events.length - 1; i >= 0; i--){
+    const e = events[i];
+    if (e.choreId !== choreId) continue;
+    if (board && e.weekOf !== board) continue;
+    if (e.action === 'done' || e.action === 'skip') return e;
+  }
+  return null;
+}
+// Latest done/skip for a chore or its carry-over, any week
+function lastAny(events, choreId){
+  for (let i = events.length - 1; i >= 0; i--){
+    const e = events[i];
+    if ((e.choreId === choreId || e.choreId === 'carry:' + choreId) && (e.action === 'done' || e.action === 'skip')) return e;
+  }
+  return null;
+}
+
+function statusOf(item, v){
+  const board = v.meta.boardWeek;
+  const weekStart = parseDay(board);
+  const t = today0();
+  const c = item.chore;
+
+  if (item.carried){
+    const ev = lastEvent(v.events, item.id, board);
+    if (ev) return doneStatus(ev);
+    return {state:'carried', rank:1, label:'From last week', sub: c.type === 'day' ? 'Missed ' + c.when : 'Still needs doing'};
+  }
+
+  if (c.type === 'day'){
+    const ev = lastEvent(v.events, c.id, board);
+    if (ev) return doneStatus(ev);
+    const due = addDays(weekStart, c.day);
+    const diff = dayDiff(t, due);
+    if (diff < 0) return {state:'upcoming', rank:9, label: DAY_NAMES[c.day] + ' night', sub: diff === -1 ? 'Tomorrow night' : 'In ' + (-diff) + ' days'};
+    if (diff === 0) return {state:'tonight', rank:2, label:'Tonight', sub:'Put it out at the curb tonight'};
+    return {state:'overdue', rank:0, label:'Overdue', sub:'Was due ' + c.when};
+  }
+
+  if (c.type === 'weekly'){
+    const ev = lastEvent(v.events, c.id, board);
+    if (ev) return doneStatus(ev);
+    const last = lastAny(v.events, c.id);
+    if (!last) return {state:'due', rank:3, label:'This week', sub:'Not logged yet'};
+    const days = dayDiff(t, new Date(last.ts));
+    const lastTxt = 'Last ' + (last.action === 'skip' ? 'skipped ' : 'done ') + agoText(days);
+    if (days >= c.remindAfter) return {state:'overdue', rank:0, label: days + ' days since', sub:lastTxt};
+    if (days >= c.remindAfter - 2) return {state:'due', rank:3, label:'Due soon', sub:lastTxt};
+    return {state:'ok', rank:9, label:'This week', sub:lastTxt};
+  }
+
+  if (c.type === 'interval'){
+    const loads = v.events.filter(e => e.choreId === c.id && e.weekOf === board && e.action === 'done').length;
+    const last = lastAny(v.events, c.id);
+    const extra = {count: loads};
+    if (!last) return Object.assign({state:'due', rank:3, label:'Time for a load', sub:c.note}, extra);
+    const days = dayDiff(t, new Date(last.ts));
+    const lastTxt = 'Last ' + (last.action === 'skip' ? 'skipped ' : 'load ') + agoText(days);
+    if (days >= c.overdueAfter) return Object.assign({state:'overdue', rank:0, label: days + ' days since', sub:lastTxt}, extra);
+    if (days >= c.dueAfter) return Object.assign({state:'due', rank:3, label:'Good day for a load', sub:lastTxt}, extra);
+    const next = addDays(parseDay(ymd(new Date(last.ts))), c.dueAfter);
+    return Object.assign({state:'ok', rank:9, label:'Next around ' + next.toLocaleDateString('en-US', {weekday:'short'}), sub:lastTxt}, extra);
+  }
+  return {state:'ok', rank:9, label:'', sub:''};
+}
+function doneStatus(ev){
+  const by = ev.who ? ' by ' + ev.who : '';
+  if (ev.action === 'skip') return {state:'skipped', rank:20, label:'Skipped', sub:'Skipped' + by + ' ' + whenText(ev.ts), ev};
+  return {state:'done', rank:20, label:'Done', sub:'Done' + by + ' ' + whenText(ev.ts), ev};
+}
+
+function boardItems(v){
+  const items = CHORES.map(c => ({id:c.id, chore:c, carried:false}));
+  v.meta.carried.forEach(cid => { if (CHORE_BY_ID[cid]) items.push({id:'carry:' + cid, chore:CHORE_BY_ID[cid], carried:true}); });
+  items.forEach(it => it.st = statusOf(it, v));
+  return items;
+}
+
+// ── Render ───────────────────────────────────────────────────────────────────
+function render(){
+  const v = view();
+  const board = v.meta.boardWeek;
+  const cur = currentWeekKey();
+  const items = boardItems(v);
+  document.getElementById('week-line').textContent = 'Week of ' + weekLabel(board);
+
+  let html = '';
+  if (LOCAL) html += `<div class="banner banner-local"><div class="b-emoji">📱</div><div class="b-text"><div class="b-title">Saving on this phone only</div><div class="b-sub">Sync turns on once the Google Sheet link is added.</div></div></div>`;
+  if (cur > board.slice(0,10)){
+    html += `<div class="banner banner-newweek"><div class="b-emoji">🗓️</div><div class="b-text"><div class="b-title">It's a new week</div><div class="b-sub">Still showing ${esc(weekLabel(board))}. Start fresh when you're ready.</div></div><button class="b-btn" onclick="openReset()">Start</button></div>`;
+  }
+
+  const attention = items.filter(it => it.st.rank < 9).sort((a, b) => a.st.rank - b.st.rank);
+  html += `<div class="section-head"><h2>Needs attention</h2><span class="section-count ${attention.length ? '' : 'zero'}">${attention.length ? attention.length : 'All clear'}</span></div>`;
+  if (attention.length) html += '<div class="list">' + attention.map(cardHTML).join('') + '</div>';
+  else html += `<div class="allclear"><div class="big">✨</div><div class="t">Nothing needs doing right now</div><div class="s">Nice work, you two.</div></div>`;
+
+  GROUPS.forEach(g => {
+    const rest = items.filter(it => it.chore.group === g.id && it.st.rank >= 9).sort((a, b) => a.st.rank - b.st.rank);
+    if (!rest.length) return;
+    const done = rest.filter(it => it.st.rank === 20).length;
+    const total = items.filter(it => it.chore.group === g.id && it.chore.type !== 'interval').length;
+    html += `<div class="section-head"><h2>${esc(g.title)}</h2><span class="section-sub">${g.id === 'bins' ? done + ' of ' + total + ' done' : ''}</span></div>`;
+    html += '<div class="list">' + rest.map(cardHTML).join('') + '</div>';
+  });
+
+  html += `<div class="section-head"><h2>Recent activity</h2></div><div class="activity">${activityHTML(v)}</div>`;
+  html += `<div class="footer"><button class="ctrl-btn" onclick="openReset()">↺ Start new week</button><div class="foot-note">${LOCAL ? 'Not syncing yet' : 'Updates from the other phone show up within 30 seconds'}</div></div>`;
+  document.getElementById('main').innerHTML = html;
+}
+
+function cardHTML(it){
+  const c = it.chore, st = it.st;
+  const key = esc(it.id);
+  let actions;
+  if (st.state === 'done' || st.state === 'skipped'){
+    actions = `<button class="btn btn-undo" onclick="undo('${esc(st.ev.id)}')">Undo</button>`;
+  } else if (c.type === 'interval' && !it.carried){
+    actions = `<button class="btn btn-done" onclick="act('${key}','done')">Did a load</button><button class="btn btn-skip" onclick="act('${key}','skip')">Not needed</button>`;
+  } else {
+    actions = `<button class="btn btn-done" onclick="act('${key}','done')">Done</button><button class="btn btn-skip" onclick="act('${key}','skip')">Skip</button>`;
+  }
+  let pills = `<span class="pill pill-state">${esc(st.label)}</span>`;
+  if (st.count) pills += `<span class="pill pill-count">${st.count} this week</span>`;
+  if (c.type === 'interval' && st.count && !it.carried){
+    const lastThisWeek = lastEvent(view().events, c.id, view().meta.boardWeek);
+    if (lastThisWeek) actions += `<button class="btn btn-undo" onclick="undo('${esc(lastThisWeek.id)}')">Undo last</button>`;
+  }
+  return `<div class="card s-${st.state}"><div class="icon">${c.emoji}</div><div class="body"><div class="title">${esc(c.name)}</div><div class="sub">${esc(st.sub || '')}</div>${pills}</div><div class="actions">${actions}</div></div>`;
+}
+
+function activityHTML(v){
+  const evs = v.events.slice(-10).reverse();
+  if (!evs.length) return '<div class="empty-act">Nothing logged yet. Tap Done on anything above.</div>';
+  return evs.map(e => {
+    const cid = e.choreId.replace(/^carry:/, '');
+    const c = CHORE_BY_ID[cid];
+    const name = c ? c.name : (e.choreName || cid);
+    const verb = e.action === 'skip' ? 'skipped' : 'did';
+    const w = (e.who === 'Dan' || e.who === 'Michelle') ? e.who : 'none';
+    const initial = e.who ? esc(e.who.charAt(0)) : '?';
+    return `<div class="act-row"><span class="who-dot who-${w}">${initial}</span><span class="a-text"><b>${esc(e.who || 'Someone')}</b> ${verb} ${esc(name.toLowerCase())}</span><span class="a-time">${esc(whenText(e.ts))}</span></div>`;
+  }).join('');
+}
+
+// ── Actions ──────────────────────────────────────────────────────────────────
+function act(itemId, action){
+  if (!who){ openWho(); return; }
+  const v = view();
+  const cid = itemId.replace(/^carry:/, '');
+  const c = CHORE_BY_ID[cid];
+  const event = {id:uid(), ts:new Date().toISOString(), weekOf:v.meta.boardWeek, choreId:itemId, choreName:c ? c.name : itemId, action, who, note:''};
+  queue({type:'log', event});
+  if (navigator.vibrate) navigator.vibrate(15);
+  toast(action === 'skip' ? 'Skipped ' + (c ? c.name.toLowerCase() : '') : '✓ ' + (c ? c.name : 'Done'));
+}
+function undo(id){ queue({type:'remove', id}); toast('Undone'); }
+
+function queue(op){
+  op.opId = uid();
+  pending.push(op);
+  saveJSON('hcPending', pending);
+  render();
+  flush();
+}
+
+async function flush(){
+  if (flushing || !pending.length) return;
+  if (LOCAL){ applyLocal(); return; }
+  flushing = true;
+  setSync('saving', 'Saving…');
+  try{
+    while (pending.length){
+      const op = pending[0];
+      const p = new URLSearchParams();
+      if (op.type === 'log'){
+        const e = op.event;
+        p.set('action', 'log'); p.set('id', e.id); p.set('ts', e.ts); p.set('weekOf', e.weekOf);
+        p.set('choreId', e.choreId); p.set('choreName', e.choreName); p.set('act', e.action); p.set('who', e.who);
+      } else if (op.type === 'remove'){
+        p.set('action', 'remove'); p.set('id', op.id);
+      } else if (op.type === 'newWeek'){
+        p.set('action', 'newWeek'); p.set('fromBoard', op.fromBoard); p.set('board', op.board);
+        p.set('carried', JSON.stringify(op.carried)); p.set('who', op.who);
+      }
+      p.set('weekOf', p.get('weekOf') || currentWeekKey());
+      const data = await call(p);
+      pending.shift();
+      saveJSON('hcPending', pending);
+      server = data;
+      if (op.type === 'newWeek' && data.conflict) toast('The week was already reset on the other phone');
+    }
+    setSync('ok', 'Synced');
+  }catch(e){
+    setSync('err', 'Offline, will retry');
+  }
+  flushing = false;
+  render();
+}
+
+// Local-only mode: fold ops into a stored copy
+function applyLocal(){
+  const v = view();
+  saveJSON('hcLocalData', {meta:v.meta, events:v.events.slice(-600)});
+  pending = []; saveJSON('hcPending', pending);
+  render();
+}
+
+async function call(params){
+  const resp = await fetch(SCRIPT_URL + '?' + params.toString(), {cache:'no-store'});
+  const data = JSON.parse(await resp.text());
+  if (!data.ok) throw new Error(data.error || 'error');
+  return data;
+}
+
+async function refresh(){
+  if (LOCAL){ setSync('local', 'This phone only'); render(); return; }
+  if (flushing) return;
+  lastFetch = Date.now();
+  try{
+    const p = new URLSearchParams(); p.set('action', 'read'); p.set('weekOf', currentWeekKey());
+    server = await call(p);
+    setSync('ok', 'Synced');
+  }catch(e){
+    setSync('err', server ? 'Offline' : 'Can\u2019t reach sheet');
+  }
+  render();
+  flush();
+}
+
+// ── New week ─────────────────────────────────────────────────────────────────
+function openReset(){
+  const v = view();
+  const items = boardItems(v);
+  // Unfinished things worth carrying. Bins default off (pickup is gone), laundry default on.
+  // Regular loads of laundry are ongoing, so they never need carrying.
+  const open = items.filter(it => (it.carried || it.chore.type !== 'interval') && ['overdue','tonight','due','carried','upcoming','ok'].includes(it.st.state));
+  const seen = {};
+  const rows = open.filter(it => { const k = it.chore.id; if (seen[k]) return false; seen[k] = true; return true; }).map(it => {
+    const on = it.chore.type !== 'day';
+    return `<label class="carry-item"><input type="checkbox" data-cid="${esc(it.chore.id)}" ${on ? 'checked' : ''}><div><div class="ci-name">${it.chore.emoji} ${esc(it.chore.name)}</div><div class="ci-sub">${esc(it.carried ? 'Already carried once' : it.st.sub)}</div></div></label>`;
+  });
+  document.getElementById('carry-wrap').innerHTML = rows.length
+    ? '<div class="carry-list">' + rows.join('') + '</div>'
+    : '<div class="carry-none">Everything got done or skipped this week 🎉</div>';
+  document.getElementById('reset-intro').textContent = rows.length
+    ? 'This clears the board for both of you. Checked items carry over and show up at the top marked \u201cFrom last week\u201d. Uncheck anything that no longer matters.'
+    : 'This clears the board for both of you and starts the week of ' + weekLabel(currentWeekKey()) + '.';
+  document.getElementById('reset-modal').classList.add('open');
+}
+function closeReset(){ document.getElementById('reset-modal').classList.remove('open'); }
+function confirmReset(){
+  const v = view();
+  const carried = Array.from(document.querySelectorAll('#carry-wrap input:checked')).map(i => i.dataset.cid);
+  const cur = currentWeekKey();
+  let board = cur;
+  if (v.meta.boardWeek.slice(0,10) === cur){
+    // Restarting within the same week: give the board a fresh key
+    const n = parseInt(v.meta.boardWeek.split('.')[1] || '1', 10) + 1;
+    board = cur + '.' + n;
+  }
+  closeReset();
+  queue({type:'newWeek', fromBoard:v.meta.boardWeek, board, carried, who});
+  toast(carried.length ? 'New week started, ' + carried.length + ' carried over' : 'New week started');
+}
+
+// ── Who ──────────────────────────────────────────────────────────────────────
+function openWho(){ document.getElementById('who-modal').classList.add('open'); }
+function setWho(name){
+  who = name; localStorage.setItem('hcWho', name);
+  document.getElementById('who-modal').classList.remove('open');
+  renderWho();
+}
+function renderWho(){
+  const dot = document.getElementById('who-dot');
+  dot.className = 'who-dot who-' + (who || 'none');
+  dot.textContent = who ? who.charAt(0) : '?';
+  document.getElementById('who-name').textContent = who || 'Who?';
+}
+
+// ── UI bits ──────────────────────────────────────────────────────────────────
+function setSync(cls, text){ const el = document.getElementById('sync'); el.className = 'sync sync-' + cls; el.textContent = text; }
+let toastTimer;
+function toast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+}
+
+// ── Boot ─────────────────────────────────────────────────────────────────────
+renderWho();
+if (!who) openWho();
+refresh();
+setInterval(() => { if (document.visibilityState === 'visible') refresh(); }, POLL_MS);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - lastFetch > 3000) refresh(); });
+window.addEventListener('online', flush);
+</script>
+</body>
+</html>

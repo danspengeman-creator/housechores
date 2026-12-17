@@ -129,6 +129,11 @@
   .is-skip .dr-name{text-decoration:line-through;text-decoration-color:rgba(0,0,0,0.25);}
   .dr-sub{font-size:0.75rem;color:var(--muted);}
   .dr-undo{background:none;border:none;color:var(--muted);font-size:0.78rem;font-weight:600;text-decoration:underline;cursor:pointer;padding:6px;}
+  .act-wrap{padding:0 0.6rem 0.7rem;}
+  .act-note{font-size:0.72rem;color:var(--muted);padding:0 0.5rem 0.3rem;}
+  .act-week{font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--muted);margin:0.6rem 0.5rem 0.35rem;}
+  .act-wrap .activity{box-shadow:none;}
+  .act-icon{background:#DDDCD6;font-size:0.8rem;}
   .allclear{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:1.1rem;text-align:center;}
   .allclear .big{font-size:1.8rem;}
   .allclear .t{font-weight:700;margin-top:4px;}
@@ -412,7 +417,10 @@ function render(){
     html += '</section>';
   }
 
-  html += `<div class="section-head"><h2>Recent activity</h2></div><div class="activity">${activityHTML(v)}</div>`;
+  const recent = recentEvents(v);
+  html += `<section class="panel panel-done act-panel"><button class="done-toggle" onclick="toggleAct()"><span class="done-check act-icon">🕘</span><span class="done-title">Recent activity</span><span class="small-count">${recent.length}</span><span class="chev">${showAct ? '▾' : '▸'}</span></button>`;
+  if (showAct) html += `<div class="act-wrap"><div class="act-note">Past 3 weeks</div>${activityHTML(recent)}</div>`;
+  html += '</section>';
   html += `<div class="footer"><button class="ctrl-btn" onclick="openReset()">↺ Start new week</button><div class="foot-note">${LOCAL ? 'Not syncing yet' : 'Updates from the other phone show up within 30 seconds'}</div></div>`;
   document.getElementById('main').innerHTML = html;
 }
@@ -449,18 +457,30 @@ function cardHTML(it){
   return `<div class="card s-${st.state}"><div class="icon">${c.emoji}</div><div class="body"><div class="title">${esc(c.name)}</div><div class="sub">${esc(st.sub || '')}</div>${pills}</div><div class="actions">${actions}</div></div>`;
 }
 
-function activityHTML(v){
-  const evs = v.events.slice(-10).reverse();
-  if (!evs.length) return '<div class="empty-act">Nothing logged yet. Tap Done on anything above.</div>';
-  return evs.map(e => {
+let showAct = localStorage.getItem('hcShowAct') === '1';
+function toggleAct(){ showAct = !showAct; localStorage.setItem('hcShowAct', showAct ? '1' : '0'); render(); }
+function recentEvents(v){
+  const cutoff = Date.now() - 21 * 86400000;
+  return v.events.filter(e => new Date(e.ts).getTime() >= cutoff).reverse();
+}
+function activityHTML(evs){
+  if (!evs.length) return '<div class="activity"><div class="empty-act">Nothing logged in the past 3 weeks.</div></div>';
+  const cur = parseDay(currentWeekKey());
+  let out = '', lastLabel = '';
+  evs.forEach(e => {
+    const d = new Date(e.ts); const ws = today0(); ws.setTime(d.getTime()); ws.setHours(0,0,0,0); ws.setDate(ws.getDate() - ws.getDay());
+    const weeks = Math.round(dayDiff(cur, ws) / 7);
+    const label = weeks <= 0 ? 'This week' : weeks === 1 ? 'Last week' : weekLabel(ymd(ws));
+    if (label !== lastLabel){ out += (lastLabel ? '</div>' : '') + `<div class="act-week">${esc(label)}</div><div class="activity">`; lastLabel = label; }
     const cid = e.choreId.replace(/^carry:/, '');
     const c = CHORE_BY_ID[cid];
     const name = c ? c.name : (e.choreName || cid);
     const verb = e.action === 'skip' ? 'skipped' : 'did';
     const w = (e.who === 'Dan' || e.who === 'Michelle') ? e.who : 'none';
     const initial = e.who ? esc(e.who.charAt(0)) : '?';
-    return `<div class="act-row"><span class="who-dot who-${w}">${initial}</span><span class="a-text"><b>${esc(e.who || 'Someone')}</b> ${verb} ${esc(name.toLowerCase())}</span><span class="a-time">${esc(whenText(e.ts))}</span></div>`;
-  }).join('');
+    out += `<div class="act-row"><span class="who-dot who-${w}">${initial}</span><span class="a-text"><b>${esc(e.who || 'Someone')}</b> ${verb} ${esc(name)}</span><span class="a-time">${esc(whenText(e.ts))}</span></div>`;
+  });
+  return out + '</div>';
 }
 
 // ── Actions ──────────────────────────────────────────────────────────────────

@@ -134,6 +134,9 @@
   .act-week{font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--muted);margin:0.6rem 0.5rem 0.35rem;}
   .act-wrap .activity{box-shadow:none;}
   .act-icon{background:#DDDCD6;font-size:0.8rem;}
+  .stamp{display:inline-block;font-size:0.7rem;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;color:var(--red);border:2px solid var(--red);border-radius:6px;padding:1px 7px;margin-bottom:4px;transform:rotate(-4deg);background:rgba(255,255,255,0.7);}
+  .stamp-sm{font-size:0.6rem;padding:0 5px;margin:0 0 0 6px;border-width:1.5px;vertical-align:middle;text-decoration:none;}
+  .s-overdue{background:#FFFDFC;}
   .allclear{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:1.1rem;text-align:center;}
   .allclear .big{font-size:1.8rem;}
   .allclear .t{font-weight:700;margin-top:4px;}
@@ -324,14 +327,15 @@ function statusOf(item, v){
   }
 
   if (c.type === 'day'){
-    const ev = lastEvent(v.events, c.id, board);
-    if (ev) return doneStatus(ev);
     const due = addDays(weekStart, (c.day + 6) % 7);
+    const ev = lastEvent(v.events, c.id, board);
+    if (ev) return doneStatus(ev, ev.action === 'done' && dayDiff(new Date(ev.ts), due) > 0);
     const diff = dayDiff(t, due);
     if (diff < 0) return {state:'upcoming', rank:9, label: DAY_NAMES[c.day] + ' ' + (c.part || 'night'), sub: (diff === -1 ? 'Tomorrow ' + (c.part || 'night') : 'In ' + (-diff) + ' days') + (c.note ? '. ' + c.note : '')};
     if (diff === 0) return {state:'tonight', rank:2, label: c.part === 'morning' ? 'This morning' : 'Tonight', sub: c.tonight || 'Put it out at the curb tonight'};
     if (c.expires) return {state:'gone', rank:30, label:'', sub:''}; // no point once the day has passed
-    return {state:'overdue', rank:0, label:'Overdue', sub:'Was due ' + c.when};
+    const late = diff === 1 ? 'yesterday' : diff + ' days ago';
+    return {state:'overdue', rank:0, label:'Missed ' + c.when, sub:'Was due ' + late + '. Still needs doing', stamp:true};
   }
 
   if (c.type === 'weekly'){
@@ -360,8 +364,9 @@ function statusOf(item, v){
   }
   return {state:'ok', rank:9, label:'', sub:''};
 }
-function doneStatus(ev){
+function doneStatus(ev, late){
   const by = ev.who ? ' by ' + ev.who : '';
+  if (late) return {state:'done', rank:20, label:'Done late', sub:'Done late' + by + ' ' + whenText(ev.ts), ev, late:true};
   if (ev.action === 'skip') return {state:'skipped', rank:20, label:'Skipped', sub:'Skipped' + by + ' ' + whenText(ev.ts), ev};
   return {state:'done', rank:20, label:'Done', sub:'Done' + by + ' ' + whenText(ev.ts), ev};
 }
@@ -430,7 +435,7 @@ function upcomingOrder(a, b){
 function doneRowHTML(it){
   const st = it.st, c = it.chore;
   const skipped = st.state === 'skipped';
-  return `<div class="done-row ${skipped ? 'is-skip' : ''}"><span class="dr-mark">${skipped ? '–' : '✓'}</span><span class="dr-text"><span class="dr-name">${c.emoji} ${esc(c.name)}${it.carried ? ' <em>(last week)</em>' : ''}</span><span class="dr-sub">${esc(st.sub)}</span></span><button class="dr-undo" onclick="undo('${esc(st.ev.id)}')">Undo</button></div>`;
+  return `<div class="done-row ${skipped ? 'is-skip' : ''}"><span class="dr-mark">${skipped ? '–' : '✓'}</span><span class="dr-text"><span class="dr-name">${c.emoji} ${esc(c.name)}${it.carried ? ' <em>(last week)</em>' : ''}${st.late ? ' <span class="stamp stamp-sm">Late</span>' : ''}</span><span class="dr-sub">${esc(st.sub)}</span></span><button class="dr-undo" onclick="undo('${esc(st.ev.id)}')">Undo</button></div>`;
 }
 
 function cardHTML(it){
@@ -450,7 +455,7 @@ function cardHTML(it){
     const lastThisWeek = lastEvent(view().events, c.id, view().meta.boardWeek);
     if (lastThisWeek) actions += `<button class="btn btn-undo" onclick="undo('${esc(lastThisWeek.id)}')">Undo last</button>`;
   }
-  return `<div class="card s-${st.state}"><div class="icon">${c.emoji}</div><div class="body"><div class="title">${esc(c.name)}</div><div class="sub">${esc(st.sub || '')}</div>${pills}</div><div class="actions">${actions}</div></div>`;
+  return `<div class="card s-${st.state}"><div class="icon">${c.emoji}</div><div class="body">${st.stamp ? '<span class="stamp">Overdue</span>' : ''}<div class="title">${esc(c.name)}</div><div class="sub">${esc(st.sub || '')}</div>${pills}</div><div class="actions">${actions}</div></div>`;
 }
 
 let showAct = localStorage.getItem('hcShowAct') === '1';

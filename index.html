@@ -359,8 +359,14 @@ function statusOf(item, v){
     const lastTxt = 'Last ' + (last.action === 'skip' ? 'skipped ' : 'load ') + agoText(days);
     if (days >= c.overdueAfter) return Object.assign({state:'overdue', rank:0, label: days + ' days since', sub:lastTxt}, extra);
     if (days >= c.dueAfter) return Object.assign({state:'due', rank:3, label:'Good day for a load', sub:lastTxt}, extra);
-    const next = addDays(parseDay(ymd(new Date(last.ts))), c.dueAfter);
-    return Object.assign({state:'ok', rank:9, label:'Next around ' + next.toLocaleDateString('en-US', {weekday:'short'}), sub:lastTxt}, extra);
+    // Not due yet: stay out of the way. If a load was logged this week, list it under Done.
+    const weekEv = lastEvent(v.events, c.id, board);
+    if (weekEv && weekEv.action === 'done'){
+      const st = doneStatus(weekEv);
+      if (loads > 1) st.sub = loads + ' loads this week. Last by ' + (weekEv.who || 'someone') + ' ' + whenText(weekEv.ts);
+      return st;
+    }
+    return {state:'gone', rank:30, label:'', sub:''};
   }
   return {state:'ok', rank:9, label:'', sub:''};
 }

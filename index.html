@@ -134,6 +134,15 @@
   .act-week{font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--muted);margin:0.6rem 0.5rem 0.35rem;}
   .act-wrap .activity{box-shadow:none;}
   .act-icon{background:#DDDCD6;font-size:0.8rem;}
+  .age{display:inline-flex;align-items:center;gap:4px;font-size:0.72rem;font-weight:700;padding:2px 8px;border-radius:99px;white-space:nowrap;line-height:1.4;}
+  .age::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor;flex-shrink:0;}
+  .age-0{background:var(--green-light);color:var(--green);}
+  .age-1{background:var(--teal-light);color:var(--teal);}
+  .age-2{background:var(--amber-light);color:var(--amber);}
+  .age-3{background:var(--red-light);color:var(--red);}
+  .card .age{margin-top:5px;margin-right:4px;vertical-align:top;}
+  .dr-sub{display:flex;flex-direction:column;align-items:flex-start;gap:3px;margin-top:3px;}
+  .a-when{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex-shrink:0;}
   .stamp{display:inline-block;font-size:0.7rem;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;color:var(--red);border:2px solid var(--red);border-radius:6px;padding:1px 7px;margin-bottom:4px;transform:rotate(-4deg);background:rgba(255,255,255,0.7);}
   .stamp-sm{font-size:0.6rem;padding:0 5px;margin:0 0 0 6px;border-width:1.5px;vertical-align:middle;text-decoration:none;}
   .s-overdue{background:#FFFDFC;}
@@ -268,16 +277,16 @@ function weekLabel(key){
   const s = parseDay(key), e = addDays(s, 6), o = {month:'short', day:'numeric'};
   return s.toLocaleDateString('en-US', o) + ' to ' + e.toLocaleDateString('en-US', o);
 }
-function whenText(iso){
+// Colored "how long ago" chip: green today/yesterday, teal 2-3 days, amber 4-6, red a week or more
+function daysAgo(iso){ return Math.max(0, dayDiff(today0(), new Date(iso))); }
+function ageText(days){ if (days === 0) return 'Today'; if (days === 1) return 'Yesterday'; if (days < 7) return days + ' days ago'; const w = Math.floor(days / 7); return w === 1 ? '1 week ago' : w + ' weeks ago'; }
+function ageBadge(iso){ const d = new Date(iso); if (isNaN(d)) return ''; const days = daysAgo(iso); const lvl = days <= 1 ? 0 : days <= 3 ? 1 : days <= 6 ? 2 : 3; return `<span class="age age-${lvl}">${ageText(days)}</span>`; }
+function timeText(iso){
   const d = new Date(iso); if (isNaN(d)) return '';
-  const days = dayDiff(today0(), d);
-  const t = d.toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'});
-  if (days === 0) return 'today ' + t;
-  if (days === 1) return 'yesterday ' + t;
-  if (days < 7) return d.toLocaleDateString('en-US', {weekday:'short'}) + ' ' + t;
-  return d.toLocaleDateString('en-US', {month:'short', day:'numeric'});
+  const days = daysAgo(iso), t = d.toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'});
+  return days < 7 ? d.toLocaleDateString('en-US', {weekday:'short'}) + ' ' + t : d.toLocaleDateString('en-US', {month:'short', day:'numeric'});
 }
-function agoText(days){ return days === 0 ? 'today' : days === 1 ? 'yesterday' : days + ' days ago'; }
+function lastLine(last, verb){ return 'Last ' + (last.action === 'skip' ? 'skipped' : verb) + (last.who ? ' by ' + last.who : '') + ', ' + timeText(last.ts); }
 
 // ── View of the data (server plus pending ops) ───────────────────────────────
 function view(){
@@ -344,10 +353,10 @@ function statusOf(item, v){
     const last = lastAny(v.events, c.id);
     if (!last) return {state:'due', rank:3, label:'This week', sub:'Not logged yet'};
     const days = dayDiff(t, new Date(last.ts));
-    const lastTxt = 'Last ' + (last.action === 'skip' ? 'skipped ' : 'done ') + agoText(days);
-    if (days >= c.remindAfter) return {state:'overdue', rank:0, label: days + ' days since', sub:lastTxt};
-    if (days >= c.remindAfter - 2) return {state:'due', rank:3, label:'Due soon', sub:lastTxt};
-    return {state:'ok', rank:9, label:'This week', sub:lastTxt};
+    const lastTxt = lastLine(last, 'done'), lastTs = last.ts;
+    if (days >= c.remindAfter) return {state:'overdue', rank:0, label: days + ' days since', sub:lastTxt, lastTs};
+    if (days >= c.remindAfter - 2) return {state:'due', rank:3, label:'Due soon', sub:lastTxt, lastTs};
+    return {state:'ok', rank:9, label:'This week', sub:lastTxt, lastTs};
   }
 
   if (c.type === 'interval'){
@@ -356,14 +365,14 @@ function statusOf(item, v){
     const extra = {count: loads};
     if (!last) return Object.assign({state:'due', rank:3, label:'Time for a load', sub:c.note}, extra);
     const days = dayDiff(t, new Date(last.ts));
-    const lastTxt = 'Last ' + (last.action === 'skip' ? 'skipped ' : 'load ') + agoText(days);
-    if (days >= c.overdueAfter) return Object.assign({state:'overdue', rank:0, label: days + ' days since', sub:lastTxt}, extra);
-    if (days >= c.dueAfter) return Object.assign({state:'due', rank:3, label:'Good day for a load', sub:lastTxt}, extra);
+    const lastTxt = lastLine(last, 'load'), lastTs = last.ts;
+    if (days >= c.overdueAfter) return Object.assign({state:'overdue', rank:0, label: days + ' days since', sub:lastTxt, lastTs}, extra);
+    if (days >= c.dueAfter) return Object.assign({state:'due', rank:3, label:'Good day for a load', sub:lastTxt, lastTs}, extra);
     // Not due yet: stay out of the way. If a load was logged this week, list it under Done.
     const weekEv = lastEvent(v.events, c.id, board);
     if (weekEv && weekEv.action === 'done'){
       const st = doneStatus(weekEv);
-      if (loads > 1) st.sub = loads + ' loads this week. Last by ' + (weekEv.who || 'someone') + ' ' + whenText(weekEv.ts);
+      if (loads > 1) st.sub = loads + ' loads this week. Last by ' + (weekEv.who || 'someone') + ', ' + timeText(weekEv.ts);
       return st;
     }
     return {state:'gone', rank:30, label:'', sub:''};
@@ -372,8 +381,8 @@ function statusOf(item, v){
 }
 function doneStatus(ev, late){
   const by = ev.who ? ' by ' + ev.who : '';
-  if (ev.action === 'skip') return {state:'skipped', rank:20, label:'Skipped', sub:'Skipped' + by + ' ' + whenText(ev.ts), ev};
-  return {state:'done', rank:20, label:'Done', sub:'Done' + by + ' ' + whenText(ev.ts), ev};
+  if (ev.action === 'skip') return {state:'skipped', rank:20, label:'Skipped', sub:'Skipped' + by + ', ' + timeText(ev.ts), ev};
+  return {state:'done', rank:20, label:'Done', sub:'Done' + by + ', ' + timeText(ev.ts), ev};
 }
 
 // Every-other-week chores only appear on weeks an even number of weeks from their anchor week
@@ -440,7 +449,7 @@ function upcomingOrder(a, b){
 function doneRowHTML(it){
   const st = it.st, c = it.chore;
   const skipped = st.state === 'skipped';
-  return `<div class="done-row ${skipped ? 'is-skip' : ''}"><span class="dr-mark">${skipped ? '–' : '✓'}</span><span class="dr-text"><span class="dr-name">${c.emoji} ${esc(c.name)}${it.carried ? ' <em>(last week)</em>' : ''}</span><span class="dr-sub">${esc(st.sub)}</span></span><button class="dr-undo" onclick="undo('${esc(st.ev.id)}')">Undo</button></div>`;
+  return `<div class="done-row ${skipped ? 'is-skip' : ''}"><span class="dr-mark">${skipped ? '–' : '✓'}</span><span class="dr-text"><span class="dr-name">${c.emoji} ${esc(c.name)}${it.carried ? ' <em>(last week)</em>' : ''}</span><span class="dr-sub">${ageBadge(st.ev.ts)}<span>${esc(st.sub)}</span></span></span><button class="dr-undo" onclick="undo('${esc(st.ev.id)}')">Undo</button></div>`;
 }
 
 function cardHTML(it){
@@ -456,6 +465,8 @@ function cardHTML(it){
   }
   let pills = `<span class="pill pill-state">${esc(st.label)}</span>`;
   if (st.count) pills += `<span class="pill pill-count">${st.count} this week</span>`;
+  const agoTs = st.lastTs || (st.ev && st.ev.ts);
+  if (agoTs) pills = ageBadge(agoTs) + pills;
   if (c.type === 'interval' && st.count && !it.carried){
     const lastThisWeek = lastEvent(view().events, c.id, view().meta.boardWeek);
     if (lastThisWeek) actions += `<button class="btn btn-undo" onclick="undo('${esc(lastThisWeek.id)}')">Undo last</button>`;
@@ -484,7 +495,7 @@ function activityHTML(evs){
     const verb = e.action === 'skip' ? 'skipped' : 'did';
     const w = (e.who === 'Dan' || e.who === 'Michelle') ? e.who : 'none';
     const initial = e.who ? esc(e.who.charAt(0)) : '?';
-    out += `<div class="act-row"><span class="who-dot who-${w}">${initial}</span><span class="a-text"><b>${esc(e.who || 'Someone')}</b> ${verb} ${esc(name)}</span><span class="a-time">${esc(whenText(e.ts))}</span></div>`;
+    out += `<div class="act-row"><span class="who-dot who-${w}">${initial}</span><span class="a-text"><b>${esc(e.who || 'Someone')}</b> ${verb} ${esc(name)}</span><span class="a-when">${ageBadge(e.ts)}<span class="a-time">${esc(timeText(e.ts))}</span></span></div>`;
   });
   return out + '</div>';
 }

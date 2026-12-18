@@ -366,7 +366,6 @@ function statusOf(item, v){
 }
 function doneStatus(ev, late){
   const by = ev.who ? ' by ' + ev.who : '';
-  if (late) return {state:'done', rank:20, label:'Done late', sub:'Done late' + by + ' ' + whenText(ev.ts), ev, late:true};
   if (ev.action === 'skip') return {state:'skipped', rank:20, label:'Skipped', sub:'Skipped' + by + ' ' + whenText(ev.ts), ev};
   return {state:'done', rank:20, label:'Done', sub:'Done' + by + ' ' + whenText(ev.ts), ev};
 }
@@ -435,7 +434,7 @@ function upcomingOrder(a, b){
 function doneRowHTML(it){
   const st = it.st, c = it.chore;
   const skipped = st.state === 'skipped';
-  return `<div class="done-row ${skipped ? 'is-skip' : ''}"><span class="dr-mark">${skipped ? '–' : '✓'}</span><span class="dr-text"><span class="dr-name">${c.emoji} ${esc(c.name)}${it.carried ? ' <em>(last week)</em>' : ''}${st.late ? ' <span class="stamp stamp-sm">Late</span>' : ''}</span><span class="dr-sub">${esc(st.sub)}</span></span><button class="dr-undo" onclick="undo('${esc(st.ev.id)}')">Undo</button></div>`;
+  return `<div class="done-row ${skipped ? 'is-skip' : ''}"><span class="dr-mark">${skipped ? '–' : '✓'}</span><span class="dr-text"><span class="dr-name">${c.emoji} ${esc(c.name)}${it.carried ? ' <em>(last week)</em>' : ''}</span><span class="dr-sub">${esc(st.sub)}</span></span><button class="dr-undo" onclick="undo('${esc(st.ev.id)}')">Undo</button></div>`;
 }
 
 function cardHTML(it){

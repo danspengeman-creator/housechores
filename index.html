@@ -129,6 +129,7 @@
   .is-skip .dr-name{text-decoration:line-through;text-decoration-color:rgba(0,0,0,0.25);}
   .dr-sub{font-size:0.75rem;color:var(--muted);}
   .dr-undo{background:none;border:none;color:var(--muted);font-size:0.78rem;font-weight:600;text-decoration:underline;cursor:pointer;padding:6px;}
+  .dr-add{color:#fff;background:var(--teal,#2a9d8f);border-radius:999px;text-decoration:none;padding:6px 12px;white-space:nowrap;}
   .act-wrap{padding:0 0.6rem 0.7rem;}
   .act-note{font-size:0.72rem;color:var(--muted);padding:0 0.5rem 0.3rem;}
   .act-week{font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--muted);margin:0.6rem 0.5rem 0.35rem;}
@@ -449,7 +450,7 @@ function upcomingOrder(a, b){
 function doneRowHTML(it){
   const st = it.st, c = it.chore;
   const skipped = st.state === 'skipped';
-  return `<div class="done-row ${skipped ? 'is-skip' : ''}"><span class="dr-mark">${skipped ? '–' : '✓'}</span><span class="dr-text"><span class="dr-name">${c.emoji} ${esc(c.name)}${it.carried ? ' <em>(last week)</em>' : ''}</span><span class="dr-sub">${ageBadge(st.ev.ts)}<span>${esc(st.sub)}</span></span></span><button class="dr-undo" onclick="undo('${esc(st.ev.id)}')">Undo</button></div>`;
+  return `<div class="done-row ${skipped ? 'is-skip' : ''}"><span class="dr-mark">${skipped ? '–' : '✓'}</span><span class="dr-text"><span class="dr-name">${c.emoji} ${esc(c.name)}${it.carried ? ' <em>(last week)</em>' : ''}</span><span class="dr-sub">${ageBadge(st.ev.ts)}<span>${esc(st.sub)}</span></span></span>${c.type === 'interval' && !it.carried ? `<button class="dr-undo dr-add" onclick="act('${esc(it.id)}','done')">+ Another load</button>` : ''}<button class="dr-undo" onclick="undo('${esc(st.ev.id)}')">Undo</button></div>`;
 }
 
 function cardHTML(it){

@@ -82,6 +82,10 @@
   .s-due{border-left-color:var(--purple-mid);}
   .s-due .icon{background:var(--purple-light);}
   .s-due .pill-state{background:var(--purple-light);color:var(--purple);}
+  .s-progress{border-left-color:var(--teal-mid);background:#F7FCFA;}
+  .s-progress .icon{background:var(--teal-light);}
+  .s-progress .pill-state{background:var(--teal-light);color:var(--teal);}
+  .btn-start{background:var(--teal-mid);color:#fff;}
   .s-carried{border-left-color:var(--teal-mid);}
   .s-carried .icon{background:var(--teal-light);}
   .s-carried .pill-state{background:var(--teal-light);color:var(--teal);}
@@ -324,6 +328,14 @@ function lastAny(events, choreId){
   return null;
 }
 
+// Latest "start" marker (load in progress) for a chore
+function lastStart(events, choreId){
+  for (let i = events.length - 1; i >= 0; i--){
+    if (events[i].choreId === choreId && events[i].action === 'start') return events[i];
+  }
+  return null;
+}
+
 function statusOf(item, v){
   const board = v.meta.boardWeek;
   const weekStart = parseDay(board);
@@ -364,6 +376,12 @@ function statusOf(item, v){
     const loads = v.events.filter(e => e.choreId === c.id && weekKeyOf(e.ts) === board && e.action === 'done').length;
     const last = lastAny(v.events, c.id);
     const extra = {count: loads};
+    // A started load (washer running) shows as In progress until a load is logged as done or skipped
+    const st0 = lastStart(v.events, c.id);
+    if (st0 && (!last || String(st0.ts) > String(last.ts))){
+      const clock = !last ? 'No load logged yet' : dayDiff(t, new Date(last.ts)) >= c.dueAfter ? 'Reminder stays until you tap Finished' : lastLine(last, 'load');
+      return Object.assign({state:'progress', rank:-1, label:'In progress', sub:'Started' + (st0.who ? ' by ' + st0.who : '') + ', ' + timeText(st0.ts) + '. ' + clock, lastTs:st0.ts, start:st0}, extra);
+    }
     if (!last) return Object.assign({state:'due', rank:3, label:'Time for a load', sub:c.note}, extra);
     const days = dayDiff(t, new Date(last.ts));
     const lastTxt = lastLine(last, 'load'), lastTs = last.ts;
@@ -437,7 +455,9 @@ function render(){
   html += `<section class="panel panel-done act-panel"><button class="done-toggle" onclick="toggleAct()"><span class="done-check act-icon">🕘</span><span class="done-title">Recent activity</span><span class="small-count">${recent.length}</span><span class="chev">${showAct ? '▾' : '▸'}</span></button>`;
   if (showAct) html += `<div class="act-wrap"><div class="act-note">Past 3 weeks</div>${activityHTML(recent)}</div>`;
   html += '</section>';
-  html += `<div class="footer"><div class="foot-note">${LOCAL ? 'Not syncing yet' : 'Resets automatically Sunday at 11 PM. Updates from the other phone show up within 30 seconds.'}</div></div>`;
+  const lc = CHORE_BY_ID.laundry;
+  const inProg = items.some(it => it.id === 'laundry' && it.st.state === 'progress');
+  html += `<div class="footer">${inProg ? '' : `<button class="ctrl-btn" onclick="act('laundry','start')">${lc.emoji} Started a load of laundry</button>`}<div class="foot-note">${LOCAL ? 'Not syncing yet' : 'Resets automatically Sunday at 11 PM. Updates from the other phone show up within 30 seconds.'}</div></div>`;
   document.getElementById('main').innerHTML = html;
 }
 
@@ -450,7 +470,7 @@ function upcomingOrder(a, b){
 function doneRowHTML(it){
   const st = it.st, c = it.chore;
   const skipped = st.state === 'skipped';
-  return `<div class="done-row ${skipped ? 'is-skip' : ''}"><span class="dr-mark">${skipped ? '–' : '✓'}</span><span class="dr-text"><span class="dr-name">${c.emoji} ${esc(c.name)}${it.carried ? ' <em>(last week)</em>' : ''}</span><span class="dr-sub">${ageBadge(st.ev.ts)}<span>${esc(st.sub)}</span></span></span>${c.type === 'interval' && !it.carried ? `<button class="dr-undo dr-add" onclick="act('${esc(it.id)}','done')">+ Another load</button>` : ''}<button class="dr-undo" onclick="undo('${esc(st.ev.id)}')">Undo</button></div>`;
+  return `<div class="done-row ${skipped ? 'is-skip' : ''}"><span class="dr-mark">${skipped ? '–' : '✓'}</span><span class="dr-text"><span class="dr-name">${c.emoji} ${esc(c.name)}${it.carried ? ' <em>(last week)</em>' : ''}</span><span class="dr-sub">${ageBadge(st.ev.ts)}<span>${esc(st.sub)}</span></span></span>${c.type === 'interval' && !it.carried ? `<button class="dr-undo dr-add" onclick="act('${esc(it.id)}','done')">+ Another load</button><button class="dr-undo" onclick="act('${esc(it.id)}','start')">Start a load</button>` : ''}<button class="dr-undo" onclick="undo('${esc(st.ev.id)}')">Undo</button></div>`;
 }
 
 function cardHTML(it){
@@ -459,8 +479,10 @@ function cardHTML(it){
   let actions;
   if (st.state === 'done' || st.state === 'skipped'){
     actions = `<button class="btn btn-undo" onclick="undo('${esc(st.ev.id)}')">Undo</button>`;
+  } else if (st.state === 'progress'){
+    actions = `<button class="btn btn-done" onclick="act('${key}','done')">Finished</button><button class="btn btn-skip" onclick="undo('${esc(st.start.id)}')">Cancel</button>`;
   } else if (c.type === 'interval' && !it.carried){
-    actions = `<button class="btn btn-done" onclick="act('${key}','done')">Did a load</button><button class="btn btn-skip" onclick="act('${key}','skip')">Not needed</button>`;
+    actions = `<button class="btn btn-start" onclick="act('${key}','start')">Started a load</button><button class="btn btn-done" onclick="act('${key}','done')">Did a load</button><button class="btn btn-skip" onclick="act('${key}','skip')">Not needed</button>`;
   } else {
     actions = `<button class="btn btn-done" onclick="act('${key}','done')">Done</button><button class="btn btn-skip" onclick="act('${key}','skip')">Skip</button>`;
   }
@@ -493,7 +515,7 @@ function activityHTML(evs){
     const cid = e.choreId.replace(/^carry:/, '');
     const c = CHORE_BY_ID[cid];
     const name = c ? c.name : (e.choreName || cid);
-    const verb = e.action === 'skip' ? 'skipped' : 'did';
+    const verb = e.action === 'skip' ? 'skipped' : e.action === 'start' ? 'started' : 'did';
     const w = (e.who === 'Dan' || e.who === 'Michelle') ? e.who : 'none';
     const initial = e.who ? esc(e.who.charAt(0)) : '?';
     out += `<div class="act-row"><span class="who-dot who-${w}">${initial}</span><span class="a-text"><b>${esc(e.who || 'Someone')}</b> ${verb} ${esc(name)}</span><span class="a-when">${ageBadge(e.ts)}<span class="a-time">${esc(timeText(e.ts))}</span></span></div>`;
@@ -510,7 +532,7 @@ function act(itemId, action){
   const event = {id:uid(), ts:new Date().toISOString(), weekOf:v.meta.boardWeek, choreId:itemId, choreName:c ? c.name : itemId, action, who, note:''};
   queue({type:'log', event});
   if (navigator.vibrate) navigator.vibrate(15);
-  toast(action === 'skip' ? 'Skipped ' + (c ? c.name.toLowerCase() : '') : '✓ ' + (c ? c.name : 'Done'));
+  toast(action === 'start' ? '🌀 Marked in progress' : action === 'skip' ? 'Skipped ' + (c ? c.name.toLowerCase() : '') : '✓ ' + (c ? c.name : 'Done'));
 }
 function undo(id){ queue({type:'remove', id}); toast('Undone'); }
 

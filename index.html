@@ -85,6 +85,7 @@
   .s-progress{border-left-color:var(--teal-mid);background:#F7FCFA;}
   .s-progress .icon{background:var(--teal-light);}
   .s-progress .pill-state{background:var(--teal-light);color:var(--teal);}
+  .start-top{display:block;width:100%;margin:0 0 1rem;padding:0.8rem 1rem;border-radius:14px;border:1.5px solid var(--teal-mid);background:var(--teal-light);color:var(--teal);font-size:0.95rem;font-weight:700;cursor:pointer;}
   .btn-start{background:var(--teal-mid);color:#fff;}
   .s-carried{border-left-color:var(--teal-mid);}
   .s-carried .icon{background:var(--teal-light);}
@@ -428,6 +429,9 @@ function render(){
   let html = '';
   if (LOCAL) html += `<div class="banner banner-local"><div class="b-emoji">📱</div><div class="b-text"><div class="b-title">Saving on this phone only</div><div class="b-sub">Sync turns on once the Google Sheet link is added.</div></div></div>`;
 
+  // Quick start button near the top (hidden while a load is already in progress)
+  if (!items.some(it => it.id === 'laundry' && it.st.state === 'progress')) html += `<button class="start-top" onclick="act('laundry','start')">${CHORE_BY_ID.laundry.emoji} Started a load of laundry</button>`;
+
   const attention = items.filter(it => it.st.rank < 9).sort((a, b) => a.st.rank - b.st.rank);
   const upcoming = items.filter(it => it.st.rank === 9).sort(upcomingOrder);
   const done = items.filter(it => it.st.rank === 20).sort((a, b) => String(b.st.ev.ts).localeCompare(String(a.st.ev.ts)));
@@ -455,9 +459,7 @@ function render(){
   html += `<section class="panel panel-done act-panel"><button class="done-toggle" onclick="toggleAct()"><span class="done-check act-icon">🕘</span><span class="done-title">Recent activity</span><span class="small-count">${recent.length}</span><span class="chev">${showAct ? '▾' : '▸'}</span></button>`;
   if (showAct) html += `<div class="act-wrap"><div class="act-note">Past 3 weeks</div>${activityHTML(recent)}</div>`;
   html += '</section>';
-  const lc = CHORE_BY_ID.laundry;
-  const inProg = items.some(it => it.id === 'laundry' && it.st.state === 'progress');
-  html += `<div class="footer">${inProg ? '' : `<button class="ctrl-btn" onclick="act('laundry','start')">${lc.emoji} Started a load of laundry</button>`}<div class="foot-note">${LOCAL ? 'Not syncing yet' : 'Resets automatically Sunday at 11 PM. Updates from the other phone show up within 30 seconds.'}</div></div>`;
+  html += `<div class="footer"><div class="foot-note">${LOCAL ? 'Not syncing yet' : 'Resets automatically Sunday at 11 PM. Updates from the other phone show up within 30 seconds.'}</div></div>`;
   document.getElementById('main').innerHTML = html;
 }
 

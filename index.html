@@ -194,6 +194,13 @@
   .loading{display:flex;flex-direction:column;align-items:center;gap:10px;padding:3rem 0;color:var(--muted);font-size:0.88rem;}
   .spinner{width:30px;height:30px;border:3px solid var(--border);border-top-color:var(--purple);border-radius:50%;animation:spin 0.7s linear infinite;}
   @keyframes spin{to{transform:rotate(360deg);}}
+  .lp-menu{position:fixed;z-index:60;background:#fff;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:6px;min-width:190px;}
+  .lp-menu .lp-h{font-size:0.72rem;font-weight:700;color:var(--muted);padding:6px 10px 4px;text-transform:uppercase;letter-spacing:.04em;}
+  .lp-menu button{display:flex;justify-content:space-between;gap:14px;width:100%;border:none;background:none;text-align:left;padding:0.65rem 0.75rem;font-size:0.95rem;font-weight:600;border-radius:9px;cursor:pointer;color:var(--text);}
+  .lp-menu button:active{background:var(--purple-light);}
+  .lp-menu button span{color:var(--muted);font-weight:500;font-size:0.8rem;}
+  .lp-shade{position:fixed;inset:0;z-index:59;}
+  .btn-done,.dr-add{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;}
 </style>
 </head>
 <body>
@@ -469,7 +476,7 @@ function upcomingOrder(a, b){
 function doneRowHTML(it){
   const st = it.st, c = it.chore;
   const skipped = st.state === 'skipped';
-  return `<div class="done-row ${skipped ? 'is-skip' : ''}"><span class="dr-mark">${skipped ? '–' : '✓'}</span><span class="dr-text"><span class="dr-name">${c.emoji} ${esc(c.name)}${it.carried ? ' <em>(last week)</em>' : ''}</span><span class="dr-sub">${ageBadge(st.ev.ts)}<span>${esc(st.sub)}</span></span></span>${c.type === 'interval' && !it.carried ? `<button class="dr-undo dr-add" onclick="act('${esc(it.id)}','done')">+ Another load</button><button class="dr-undo" onclick="act('${esc(it.id)}','start')">Start a load</button>` : ''}<button class="dr-undo" onclick="undo('${esc(st.ev.id)}')">Undo</button></div>`;
+  return `<div class="done-row ${skipped ? 'is-skip' : ''}"><span class="dr-mark">${skipped ? '–' : '✓'}</span><span class="dr-text"><span class="dr-name">${c.emoji} ${esc(c.name)}${it.carried ? ' <em>(last week)</em>' : ''}</span><span class="dr-sub">${ageBadge(st.ev.ts)}<span>${esc(st.sub)}</span></span></span>${c.type === 'interval' && !it.carried ? `<button class="dr-undo dr-add" data-lp="${esc(it.id)}" onclick="act('${esc(it.id)}','done')">+ Another load</button><button class="dr-undo" onclick="act('${esc(it.id)}','start')">Start a load</button>` : ''}<button class="dr-undo" onclick="undo('${esc(st.ev.id)}')">Undo</button></div>`;
 }
 
 function cardHTML(it){
@@ -479,11 +486,11 @@ function cardHTML(it){
   if (st.state === 'done' || st.state === 'skipped'){
     actions = `<button class="btn btn-undo" onclick="undo('${esc(st.ev.id)}')">Undo</button>`;
   } else if (st.state === 'progress'){
-    actions = `<button class="btn btn-done" onclick="act('${key}','done')">Finished</button><button class="btn btn-skip" onclick="undo('${esc(st.start.id)}')">Cancel</button>`;
+    actions = `<button class="btn btn-done" data-lp="${key}" onclick="act('${key}','done')">Finished</button><button class="btn btn-skip" onclick="undo('${esc(st.start.id)}')">Cancel</button>`;
   } else if (c.type === 'interval' && !it.carried){
-    actions = `<button class="btn btn-start" onclick="act('${key}','start')">Started a load</button><button class="btn btn-done" onclick="act('${key}','done')">Did a load</button><button class="btn btn-skip" onclick="act('${key}','skip')">Not needed</button>`;
+    actions = `<button class="btn btn-start" onclick="act('${key}','start')">Started a load</button><button class="btn btn-done" data-lp="${key}" onclick="act('${key}','done')">Did a load</button><button class="btn btn-skip" onclick="act('${key}','skip')">Not needed</button>`;
   } else {
-    actions = `<button class="btn btn-done" onclick="act('${key}','done')">Done</button><button class="btn btn-skip" onclick="act('${key}','skip')">Skip</button>`;
+    actions = `<button class="btn btn-done" data-lp="${key}" onclick="act('${key}','done')">Done</button><button class="btn btn-skip" onclick="act('${key}','skip')">Skip</button>`;
   }
   let pills = `<span class="pill pill-state">${esc(st.label)}</span>`;
   if (st.count) pills += `<span class="pill pill-count">${st.count} this week</span>`;
@@ -523,15 +530,16 @@ function activityHTML(evs){
 }
 
 // ── Actions ──────────────────────────────────────────────────────────────────
-function act(itemId, action){
+function act(itemId, action, daysBack){
   if (!who){ openWho(); return; }
   const v = view();
   const cid = itemId.replace(/^carry:/, '');
   const c = CHORE_BY_ID[cid];
-  const event = {id:uid(), ts:new Date().toISOString(), weekOf:v.meta.boardWeek, choreId:itemId, choreName:c ? c.name : itemId, action, who, note:''};
+  const when = new Date(); if (daysBack) when.setDate(when.getDate() - daysBack);
+  const event = {id:uid(), ts:when.toISOString(), weekOf:v.meta.boardWeek, choreId:itemId, choreName:c ? c.name : itemId, action, who, note:''};
   queue({type:'log', event});
   if (navigator.vibrate) navigator.vibrate(15);
-  toast(action === 'start' ? '🌀 Marked in progress' : action === 'skip' ? 'Skipped ' + (c ? c.name.toLowerCase() : '') : '✓ ' + (c ? c.name : 'Done'));
+  toast(action === 'start' ? '🌀 Marked in progress' : action === 'skip' ? 'Skipped ' + (c ? c.name.toLowerCase() : '') : '✓ ' + (c ? c.name : 'Done') + (daysBack ? ' (' + ageText(daysBack).toLowerCase() + ')' : ''));
 }
 function undo(id){ queue({type:'remove', id}); toast('Undone'); }
 
@@ -637,6 +645,40 @@ refresh();
 setInterval(() => { if (document.visibilityState === 'visible') refresh(); }, POLL_MS);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - lastFetch > 3000) refresh(); });
 window.addEventListener('online', flush);
+
+// ── Long press Done to backdate ──────────────────────────────────────────────
+(function(){
+  let timer = null, fired = false, sx = 0, sy = 0;
+  function closeMenu(){ document.querySelectorAll('.lp-menu,.lp-shade').forEach(n => n.remove()); }
+  function openMenu(btn){
+    closeMenu();
+    const id = btn.getAttribute('data-lp');
+    const shade = document.createElement('div'); shade.className = 'lp-shade'; shade.onclick = closeMenu;
+    const m = document.createElement('div'); m.className = 'lp-menu';
+    let h = '<div class="lp-h">When was it done?</div>';
+    for (let n = 0; n <= 6; n++){
+      const d = addDays(today0(), -n);
+      h += `<button data-n="${n}">${n === 0 ? 'Today' : n === 1 ? 'Yesterday' : n + ' days ago'}<span>${d.toLocaleDateString('en-US',{weekday:'short', month:'short', day:'numeric'})}</span></button>`;
+    }
+    m.innerHTML = h;
+    m.addEventListener('click', e => { const b = e.target.closest('button[data-n]'); if (!b) return; closeMenu(); act(id, 'done', +b.getAttribute('data-n')); });
+    document.body.appendChild(shade); document.body.appendChild(m);
+    const r = btn.getBoundingClientRect(), mh = m.offsetHeight, mw = m.offsetWidth;
+    m.style.left = Math.max(8, Math.min(innerWidth - mw - 8, r.right - mw)) + 'px';
+    m.style.top = Math.max(8, Math.min(innerHeight - mh - 8, r.bottom + 6 + mh > innerHeight ? r.top - mh - 6 : r.bottom + 6)) + 'px';
+    if (navigator.vibrate) navigator.vibrate(20);
+  }
+  document.addEventListener('pointerdown', e => {
+    const b = e.target.closest('[data-lp]'); if (!b) return;
+    fired = false; sx = e.clientX; sy = e.clientY;
+    clearTimeout(timer);
+    timer = setTimeout(() => { fired = true; openMenu(b); }, 500);
+  });
+  document.addEventListener('pointermove', e => { if (timer && Math.hypot(e.clientX - sx, e.clientY - sy) > 10){ clearTimeout(timer); timer = null; } });
+  ['pointerup','pointercancel','pointerleave'].forEach(t => document.addEventListener(t, () => { clearTimeout(timer); timer = null; }));
+  document.addEventListener('click', e => { if (fired && e.target.closest('[data-lp]')){ e.stopPropagation(); e.preventDefault(); } fired = false; }, true);
+  document.addEventListener('contextmenu', e => { if (e.target.closest('[data-lp]')) e.preventDefault(); });
+})();
 </script>
 </body>
 </html>
